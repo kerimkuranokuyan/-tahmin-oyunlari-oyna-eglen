@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tahmin Oyunları Merkezi (Araba & 81 İl)</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --secondary: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --car-primary: #38bdf8;
+      --car-hover: #0284c7;
+      --city-primary: #e11d48;
+      --city-hover: #be123c;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px;
+    }
+
+    /* Üst Navigasyon Menüsü */
+    nav {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      gap: 10px;
+      background-color: var(--card-bg);
+      padding: 8px;
+      border-radius: var(--radius);
+      border: 1px solid var(--secondary);
+      margin-bottom: 20px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .nav-btn {
+      flex: 1;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      background-color: transparent;
+      color: var(--text-muted);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .nav-btn:hover {
+      color: var(--text-main);
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-btn.active[data-target="car-game"] {
+      background-color: var(--car-primary);
+      color: #0f172a;
+    }
+
+    .nav-btn.active[data-target="city-game"] {
+      background-color: var(--city-primary);
+      color: #fff;
+    }
+
+    /* Oyun Konteynerleri */
+    .game-view {
+      display: none;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .game-view.active {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Ortak Kart ve Eleman Stilleri */
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--secondary);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    header.game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--secondary);
+    }
+
+    .badge {
+      background-color: var(--bg-color);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      border: 1px solid var(--secondary);
+    }
+
+    figure {
+      position: relative;
+      width: 100%;
+      height: 320px;
+      background-color: #0b1120;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      border: 1px solid var(--secondary);
+    }
+
+    figure img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: opacity 0.3s ease;
+    }
+
+    .loader {
+      position: absolute;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      text-align: center;
+      padding: 0 12px;
+    }
+
+    figcaption {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.8);
+      color: #cbd5e1;
+      font-size: 0.72rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      backdrop-filter: blur(4px);
+    }
+
+    .letters-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+      margin-bottom: 20px;
+    }
+
+    .letter-box {
+      width: 38px;
+      height: 44px;
+      border: 2px solid #475569;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      background-color: var(--bg-color);
+      user-select: none;
+    }
+
+    .letter-box.space {
+      width: 14px;
+      border: none;
+      background: transparent;
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 13px 15px;
+      border-radius: 10px;
+      border: 2px solid #475569;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    button.submit-btn {
+      padding: 13px 20px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    button.submit-btn:active {
+      transform: scale(0.98);
+    }
+
+    .feedback {
+      min-height: 24px;
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .feedback.error {
+      color: var(--danger);
+      animation: shake 0.35s ease;
+    }
+
+    .feedback.success {
+      color: var(--success);
+    }
+
+    /* Araba Oyunu Özel Renkleri */
+    #car-game header h1 { color: var(--car-primary); font-size: 1.3rem; }
+    #car-game .letter-box.revealed {
+      border-color: var(--car-primary);
+      color: var(--car-primary);
+      background-color: rgba(56, 189, 248, 0.12);
+    }
+    #car-game input[type="text"]:focus { border-color: var(--car-primary); }
+    #car-game .submit-btn { background-color: var(--car-primary); color: #0f172a; }
+    #car-game .submit-btn:hover { background-color: var(--car-hover); color: #fff; }
+
+    /* Şehir Oyunu Özel Renkleri */
+    #city-game header h1 { color: var(--city-primary); font-size: 1.3rem; }
+    .city-progress-box {
+      background: var(--card-bg);
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--secondary);
+      margin-bottom: 14px;
+    }
+    .city-progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    progress {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      border: none;
+      background-color: var(--secondary);
+    }
+    progress::-webkit-progress-bar { background-color: var(--secondary); }
+    progress::-webkit-progress-value { background-color: var(--success); transition: width 0.4s ease; }
+
+    .btn-reset {
+      background: transparent;
+      border: 1px solid #475569;
+      color: var(--text-muted);
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-reset:hover { background: var(--secondary); color: var(--text-main); }
+
+    #city-game .letter-box.revealed {
+      background-color: rgba(245, 158, 11, 0.16);
+      border-color: var(--warning);
+      color: var(--warning);
+    }
+    #city-game input[type="text"]:focus { border-color: var(--city-primary); }
+    #city-game .submit-btn { background-color: var(--city-primary); color: #fff; }
+    #city-game .submit-btn:hover { background-color: var(--city-hover); }
+
+    /* Ortak Kazanma Penceresi */
+    dialog {
+      margin: auto;
+      background-color: var(--card-bg);
+      color: var(--text-main);
+      border: 2px solid var(--success);
+      border-radius: var(--radius);
+      padding: 28px;
+      text-align: center;
+      max-width: 420px;
+      width: 90%;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65);
+    }
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+    }
+    dialog h2 { color: var(--success); font-size: 1.8rem; margin-bottom: 10px; }
+    dialog p { color: var(--text-muted); margin-bottom: 20px; line-height: 1.5; }
+    dialog button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 10px;
+      background-color: var(--success);
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    footer {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    @media (max-width: 520px) {
+      figure { height: 220px; }
+      form { flex-direction: column; }
+      .letter-box { width: 30px; height: 36px; font-size: 1.05rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Üst Oyun Seçim Menüsü -->
+  <nav aria-label="Oyun Seçimi">
+    <button type="button" class="nav-btn active" data-target="car-game">Araba Markası Tahmini</button>
+    <button type="button" class="nav-btn" data-target="city-game">Türkiye 81 İl Tahmini</button>
+  </nav>
+
+  <!-- 1. OYUN: ARABA MARKASI TAHMİNİ -->
+  <main id="car-game" class="game-view active">
+    <div class="card">
+      <header class="game-header">
+        <h1>Araba Markası Tahmin</h1>
+        <span class="badge" id="car-progress">1 / 50</span>
+      </header>
+
+      <figure>
+        <span class="loader" id="car-loader">Araba fotoğrafı yükleniyor...</span>
+        <img id="car-image" alt="Araba Fotoğrafı" style="display: none;">
+        <figcaption>Görsel: Wikimedia Commons (Açık Lisans)</figcaption>
+      </figure>
+
+      <section class="letters-container" id="car-letters"></section>
+
+      <form id="car-form" autocomplete="off">
+        <input type="text" id="car-input" placeholder="Araba markasını yazın..." required>
+        <button type="submit" class="submit-btn">Tahmin Et</button>
+      </form>
+
+      <div class="feedback" id="car-feedback"></div>
+    </div>
+  </main>
+
+  <!-- 2. OYUN: TÜRKİYE 81 İL TAHMİNİ -->
+  <main id="city-game" class="game-view">
+    <section class="city-progress-box">
+      <div class="city-progress-top">
+        <span id="city-progress-text">İlerleme: 0 / 81 İl</span>
+        <button type="button" id="city-reset-btn" class="btn-reset">Oyunu Sıfırla</button>
+      </div>
+      <progress id="city-progress-bar" value="0" max="81"></progress>
+    </section>
+
+    <div class="card">
+      <header class="game-header">
+        <h1>Türkiye 81 İl Tahmin</h1>
+        <span class="badge">2 Harf İpucu</span>
+      </header>
+
+      <figure>
+        <span class="loader" id="city-loader">Fotoğraf yükleniyor...</span>
+        <img id="city-image" alt="Şehir manzarası" style="opacity: 0;">
+        <figcaption>Görsel: Wikimedia Commons (Açık Lisans)</figcaption>
+      </figure>
+
+      <section class="letters-container" id="city-letters"></section>
+
+      <form id="city-form" autocomplete="off">
+        <input type="text" id="city-input" placeholder="İl adını yazın..." required>
+        <button type="submit" class="submit-btn">Tahmin Et</button>
+      </form>
+
+      <div class="feedback" id="city-feedback"></div>
+    </div>
+  </main>
+
+  <footer>
+    Görsel Kaynağı: Wikimedia Commons (Açık Lisans / Kamu Malı)
+  </footer>
+
+  <dialog id="global-win-dialog">
+    <h2>Kazandın!</h2>
+    <p id="win-message">Tebrikler! Oyunu başarıyla tamamladın.</p>
+    <button type="button" id="global-restart-btn">Yeniden Oyna</button>
+  </dialog>
+
+  <script>
+    /* =========================================
+       0. ORTAK YARDIMCI FONKSİYONLAR & MENÜ
+       ========================================= */
+    const Utils = {
+      shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      },
+      normalizeText(text) {
+        return text
+          .trim()
+          .toLocaleLowerCase("tr-TR")
+          .replace(/ı/g, "i")
+          .replace(/ğ/g, "g")
+          .replace(/ü/g, "u")
+          .replace(/ş/g, "s")
+          .replace(/ö/g, "o")
+          .replace(/ç/g, "c")
+          .replace(/â/g, "a")
+          .replace(/î/g, "i")
+          .replace(/û/g, "u")
+          .replace(/[^a-z0-9]/g, "");
+      }
+    };
+
+    const winDialog = document.getElementById("global-win-dialog");
+    const winMessage = document.getElementById("win-message");
+    const globalRestartBtn = document.getElementById("global-restart-btn");
+    let activeRestartCallback = null;
+
+    function openWinModal(message, onRestart) {
+      winMessage.textContent = message;
+      activeRestartCallback = onRestart;
+      if (!winDialog.open) winDialog.showModal();
+    }
+
+    globalRestartBtn.addEventListener("click", () => {
+      winDialog.close();
+      if (typeof activeRestartCallback === "function") activeRestartCallback();
+    });
+
+    // Sekme Geçiş Kontrolü
+    const navButtons = document.querySelectorAll(".nav-btn");
+    const gameViews = document.querySelectorAll(".game-view");
+
+    navButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        navButtons.forEach((b) => b.classList.remove("active"));
+        gameViews.forEach((v) => v.classList.remove("active"));
+
+        btn.classList.add("active");
+        const targetId = btn.dataset.target;
+        document.getElementById(targetId).classList.add("active");
+
+        if (targetId === "car-game") document.getElementById("car-input").focus();
+        if (targetId === "city-game") document.getElementById("city-input").focus();
+      });
+    });
+
+    /* =========================================
+       1. MODÜL: ARABA MARKASI TAHMİN OYUNU
+       ========================================= */
+    (() => {
+      const CARS = [
+        { brand: "TOGG", wikiTitle: "Togg_T10X" },
+        { brand: "MERCEDES", wikiTitle: "Mercedes-Benz_C-Class_(W206)" },
+        { brand: "BMW", wikiTitle: "BMW_3_Series_(G20)" },
+        { brand: "AUDI", wikiTitle: "Audi_A4" },
+        { brand: "VOLKSWAGEN", wikiTitle: "Volkswagen_Golf_Mk8" },
+        { brand: "RENAULT", wikiTitle: "Renault_Clio_V" },
+        { brand: "FIAT", wikiTitle: "Fiat_Tipo_(2015)" },
+        { brand: "FORD", wikiTitle: "Ford_Mustang_(sixth_generation)" },
+        { brand: "TOYOTA", wikiTitle: "Toyota_Corolla_(E210)" },
+        { brand: "HONDA", wikiTitle: "Honda_Civic_(eleventh_generation)" },
+        { brand: "HYUNDAI", wikiTitle: "Hyundai_Tucson" },
+        { brand: "KIA", wikiTitle: "Kia_Sportage" },
+        { brand: "PEUGEOT", wikiTitle: "Peugeot_3008" },
+        { brand: "CITROEN", wikiTitle: "Citroën_C4" },
+        { brand: "OPEL", wikiTitle: "Opel_Astra" },
+        { brand: "VOLVO", wikiTitle: "Volvo_XC90" },
+        { brand: "PORSCHE", wikiTitle: "Porsche_911_(992)" },
+        { brand: "FERRARI", wikiTitle: "Ferrari_488" },
+        { brand: "LAMBORGHINI", wikiTitle: "Lamborghini_Huracán" },
+        { brand: "TESLA", wikiTitle: "Tesla_Model_3" },
+        { brand: "NISSAN", wikiTitle: "Nissan_Qashqai" },
+        { brand: "MAZDA", wikiTitle: "Mazda_MX-5_(ND)" },
+        { brand: "SUBARU", wikiTitle: "Subaru_Impreza" },
+        { brand: "MITSUBISHI", wikiTitle: "Mitsubishi_Lancer_Evolution" },
+        { brand: "SUZUKI", wikiTitle: "Suzuki_Swift" },
+        { brand: "SKODA", wikiTitle: "Škoda_Octavia" },
+        { brand: "SEAT", wikiTitle: "SEAT_León" },
+        { brand: "CUPRA", wikiTitle: "Cupra_Formentor" },
+        { brand: "DACIA", wikiTitle: "Dacia_Duster" },
+        { brand: "ALFA ROMEO", wikiTitle: "Alfa_Romeo_Giulia_(952)" },
+        { brand: "MASERATI", wikiTitle: "Maserati_Ghibli_(M157)" },
+        { brand: "BUGATTI", wikiTitle: "Bugatti_Chiron" },
+        { brand: "ASTON MARTIN", wikiTitle: "Aston_Martin_DB11" },
+        { brand: "BENTLEY", wikiTitle: "Bentley_Continental_GT" },
+        { brand: "ROLLS ROYCE", wikiTitle: "Rolls-Royce_Phantom_VIII" },
+        { brand: "JAGUAR", wikiTitle: "Jaguar_F-Type" },
+        { brand: "LAND ROVER", wikiTitle: "Range_Rover" },
+        { brand: "MINI", wikiTitle: "Mini_Hatch" },
+        { brand: "JEEP", wikiTitle: "Jeep_Wrangler_(JL)" },
+        { brand: "CHEVROLET", wikiTitle: "Chevrolet_Camaro_(sixth_generation)" },
+        { brand: "DODGE", wikiTitle: "Dodge_Challenger" },
+        { brand: "CADILLAC", wikiTitle: "Cadillac_Escalade" },
+        { brand: "LEXUS", wikiTitle: "Lexus_LC" },
+        { brand: "INFINITI", wikiTitle: "Infiniti_Q50" },
+        { brand: "ACURA", wikiTitle: "Honda_NSX_(second_generation)" },
+        { brand: "GENESIS", wikiTitle: "Genesis_G80" },
+        { brand: "KOENIGSEGG", wikiTitle: "Koenigsegg_Agera" },
+        { brand: "MCLAREN", wikiTitle: "McLaren_720S" },
+        { brand: "PAGANI", wikiTitle: "Pagani_Huayra" },
+        { brand: "CHERY", wikiTitle: "Chery_Tiggo_8" }
+      ];
+
+      let shuffledCars = [];
+      let currentIndex = 0;
+      let isTransitioning = false;
+
+      const progressEl = document.getElementById("car-progress");
+      const imageEl = document.getElementById("car-image");
+      const loaderEl = document.getElementById("car-loader");
+      const lettersEl = document.getElementById("car-letters");
+      const formEl = document.getElementById("car-form");
+      const inputEl = document.getElementById("car-input");
+      const feedbackEl = document.getElementById("car-feedback");
+
+      function renderHintBoxes(brandName) {
+        lettersEl.innerHTML = "";
+        const validIndices = [];
+        for (let i = 0; i < brandName.length; i++) {
+          if (brandName[i] !== " ") validIndices.push(i);
+        }
+
+        const revealedSet = new Set();
+        while (revealedSet.size < Math.min(2, validIndices.length)) {
+          const randIdx = validIndices[Math.floor(Math.random() * validIndices.length)];
+          revealedSet.add(randIdx);
+        }
+
+        for (let i = 0; i < brandName.length; i++) {
+          const box = document.createElement("div");
+          if (brandName[i] === " ") {
+            box.className = "letter-box space";
+          } else if (revealedSet.has(i)) {
+            box.className = "letter-box revealed";
+            box.textContent = brandName[i];
+          } else {
+            box.className = "letter-box";
+          }
+          lettersEl.appendChild(box);
+        }
+      }
+
+      async function fetchCarImage(wikiTitle) {
+        imageEl.style.display = "none";
+        loaderEl.style.display = "block";
+        loaderEl.textContent = "Araba fotoğrafı yükleniyor...";
+
+        const url = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(wikiTitle)}&prop=pageimages&format=json&pithumbsize=800&origin=*`;
+        try {
+          const res = await fetch(url);
+          const data = await res.json();
+          const pages = data.query.pages;
+          const pageId = Object.keys(pages)[0];
+
+          if (pages[pageId]?.thumbnail?.source) {
+            imageEl.src = pages[pageId].thumbnail.source;
+            imageEl.onload = () => {
+              loaderEl.style.display = "none";
+              imageEl.style.display = "block";
+            };
+          } else {
+            loaderEl.textContent = "Görsel bulunamadı, harflerden tahmin edin.";
+          }
+        } catch {
+          loaderEl.textContent = "Bağlantı hatası, harflerden tahmin edin.";
+        }
+      }
+
+      function loadCurrentCar() {
+        const currentCar = shuffledCars[currentIndex];
+        progressEl.textContent = `${currentIndex + 1} / ${shuffledCars.length}`;
+        feedbackEl.textContent = "";
+        feedbackEl.className = "feedback";
+        inputEl.value = "";
+        renderHintBoxes(currentCar.brand);
+        fetchCarImage(currentCar.wikiTitle);
+      }
+
+      function startCarGame() {
+        shuffledCars = Utils.shuffleArray(CARS);
+        currentIndex = 0;
+        isTransitioning = false;
+        loadCurrentCar();
+      }
+
+      formEl.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (isTransitioning) return;
+
+        const userGuess = Utils.normalizeText(inputEl.value);
+        const correctBrand = Utils.normalizeText(shuffledCars[currentIndex].brand);
+        if (!userGuess) return;
+
+        if (userGuess === correctBrand) {
+          isTransitioning = true;
+          feedbackEl.textContent = `Doğru! Marka: ${shuffledCars[currentIndex].brand}`;
+          feedbackEl.className = "feedback success";
+
+          const boxes = lettersEl.querySelectorAll(".letter-box:not(.space)");
+          const cleanLetters = shuffledCars[currentIndex].brand.replace(/ /g, "");
+          boxes.forEach((b, idx) => {
+            b.textContent = cleanLetters[idx];
+            b.classList.add("revealed");
+          });
+
+          setTimeout(() => {
+            isTransitioning = false;
+            currentIndex++;
+            if (currentIndex >= shuffledCars.length) {
+              openWinModal("Tebrikler! Listedeki 50 araba markasının tamamını eksiksiz bildin.", startCarGame);
+            } else {
+              loadCurrentCar();
+              inputEl.focus();
+            }
+          }, 950);
+        } else {
+          feedbackEl.textContent = "Yanlış tahmin! Tekrar dene.";
+          feedbackEl.className = "feedback error";
+          inputEl.select();
+        }
+      });
+
+      startCarGame();
+    })();
+
+    /* =========================================
+       2. MODÜL: TÜRKİYE 81 İL TAHMİN OYUNU
+       ========================================= */
+    (() => {
+      const CITIES = [
+        { plate: 1, name: "Adana", wiki: "Adana" }, { plate: 2, name: "Adıyaman", wiki: "Adıyaman" },
+        { plate: 3, name: "Afyonkarahisar", wiki: "Afyonkarahisar" }, { plate: 4, name: "Ağrı", wiki: "Ağrı" },
+        { plate: 5, name: "Amasya", wiki: "Amasya" }, { plate: 6, name: "Ankara", wiki: "Ankara" },
+        { plate: 7, name: "Antalya", wiki: "Antalya" }, { plate: 8, name: "Artvin", wiki: "Artvin" },
+        { plate: 9, name: "Aydın", wiki: "Aydın" }, { plate: 10, name: "Balıkesir", wiki: "Balıkesir" },
+        { plate: 11, name: "Bilecik", wiki: "Bilecik" }, { plate: 12, name: "Bingöl", wiki: "Bingöl" },
+        { plate: 13, name: "Bitlis", wiki: "Bitlis" }, { plate: 14, name: "Bolu", wiki: "Bolu" },
+        { plate: 15, name: "Burdur", wiki: "Burdur" }, { plate: 16, name: "Bursa", wiki: "Bursa" },
+        { plate: 17, name: "Çanakkale", wiki: "Çanakkale" }, { plate: 18, name: "Çankırı", wiki: "Çankırı" },
+        { plate: 19, name: "Çorum", wiki: "Çorum" }, { plate: 20, name: "Denizli", wiki: "Denizli" },
+        { plate: 21, name: "Diyarbakır", wiki: "Diyarbakır" }, { plate: 22, name: "Edirne", wiki: "Edirne" },
+        { plate: 23, name: "Elazığ", wiki: "Elazığ" }, { plate: 24, name: "Erzincan", wiki: "Erzincan" },
+        { plate: 25, name: "Erzurum", wiki: "Erzurum" }, { plate: 26, name: "Eskişehir", wiki: "Eskişehir" },
+        { plate: 27, name: "Gaziantep", wiki: "Gaziantep" }, { plate: 28, name: "Giresun", wiki: "Giresun" },
+        { plate: 29, name: "Gümüşhane", wiki: "Gümüşhane" }, { plate: 30, name: "Hakkari", wiki: "Hakkâri" },
+        { plate: 31, name: "Hatay", wiki: "Antakya" }, { plate: 32, name: "Isparta", wiki: "Isparta" },
+        { plate: 33, name: "Mersin", wiki: "Mersin" }, { plate: 34, name: "İstanbul", wiki: "İstanbul" },
+        { plate: 35, name: "İzmir", wiki: "İzmir" }, { plate: 36, name: "Kars", wiki: "Kars" },
+        { plate: 37, name: "Kastamonu", wiki: "Kastamonu" }, { plate: 38, name: "Kayseri", wiki: "Kayseri" },
+        { plate: 39, name: "Kırklareli", wiki: "Kırklareli" }, { plate: 40, name: "Kırşehir", wiki: "Kırşehir" },
+        { plate: 41, name: "Kocaeli", wiki: "İzmit" }, { plate: 42, name: "Konya", wiki: "Konya" },
+        { plate: 43, name: "Kütahya", wiki: "Kütahya" }, { plate: 44, name: "Malatya", wiki: "Malatya" },
+        { plate: 45, name: "Manisa", wiki: "Manisa" }, { plate: 46, name: "Kahramanmaraş", wiki: "Kahramanmaraş" },
+        { plate: 47, name: "Mardin", wiki: "Mardin" }, { plate: 48, name: "Muğla", wiki: "Muğla" },
+        { plate: 49, name: "Muş", wiki: "Muş" }, { plate: 50, name: "Nevşehir", wiki: "Nevşehir" },
+        { plate: 51, name: "Niğde", wiki: "Niğde" }, { plate: 52, name: "Ordu", wiki: "Ordu" },
+        { plate: 53, name: "Rize", wiki: "Rize" }, { plate: 54, name: "Sakarya", wiki: "Adapazarı" },
+        { plate: 55, name: "Samsun", wiki: "Samsun" }, { plate: 56, name: "Siirt", wiki: "Siirt" },
+        { plate: 57, name: "Sinop", wiki: "Sinop" }, { plate: 58, name: "Sivas", wiki: "Sivas" },
+        { plate: 59, name: "Tekirdağ", wiki: "Tekirdağ" }, { plate: 60, name: "Tokat", wiki: "Tokat" },
+        { plate: 61, name: "Trabzon", wiki: "Trabzon" }, { plate: 62, name: "Tunceli", wiki: "Tunceli" },
+        { plate: 63, name: "Şanlıurfa", wiki: "Şanlıurfa" }, { plate: 64, name: "Uşak", wiki: "Uşak" },
+        { plate: 65, name: "Van", wiki: "Van" }, { plate: 66, name: "Yozgat", wiki: "Yozgat" },
+        { plate: 67, name: "Zonguldak", wiki: "Zonguldak" }, { plate: 68, name: "Aksaray", wiki: "Aksaray" },
+        { plate: 69, name: "Bayburt", wiki: "Bayburt" }, { plate: 70, name: "Karaman", wiki: "Karaman" },
+        { plate: 71, name: "Kırıkkale", wiki: "Kırıkkale" }, { plate: 72, name: "Batman", wiki: "Batman" },
+        { plate: 73, name: "Şırnak", wiki: "Şırnak" }, { plate: 74, name: "Bartın", wiki: "Bartın" },
+        { plate: 75, name: "Ardahan", wiki: "Ardahan" }, { plate: 76, name: "Iğdır", wiki: "Iğdır" },
+        { plate: 77, name: "Yalova", wiki: "Yalova" }, { plate: 78, name: "Karabük", wiki: "Karabük" },
+        { plate: 79, name: "Kilis", wiki: "Kilis" }, { plate: 80, name: "Osmaniye", wiki: "Osmaniye" },
+        { plate: 81, name: "Düzce", wiki: "Düzce" }
+      ];
+
+      const STORAGE_KEY = "tr_81_il_oyunu_birlesik";
+      let gameOrder = [];
+      let currentIndex = 0;
+      let revealedIndices = [];
+      let isTransitioning = false;
+
+      const progressTextEl = document.getElementById("city-progress-text");
+      const progressBarEl = document.getElementById("city-progress-bar");
+      const resetBtnEl = document.getElementById("city-reset-btn");
+      const imageEl = document.getElementById("city-image");
+      const loaderEl = document.getElementById("city-loader");
+      const lettersEl = document.getElementById("city-letters");
+      const formEl = document.getElementById("city-form");
+      const inputEl = document.getElementById("city-input");
+      const feedbackEl = document.getElementById("city-feedback");
+
+      function pickTwoRandomIndices(wordLength) {
+        const indices = Array.from({ length: wordLength }, (_, i) => i);
+        return Utils.shuffleArray(indices).slice(0, 2);
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ gameOrder, currentIndex, revealedIndices }));
+      }
+
+      function loadState() {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.gameOrder) && parsed.gameOrder.length === 81) {
+              gameOrder = parsed.gameOrder;
+              currentIndex = parsed.currentIndex || 0;
+              revealedIndices = parsed.revealedIndices || [];
+              return;
+            }
+          } catch {}
+        }
+        startNewCityGame();
+      }
+
+      function startNewCityGame() {
+        localStorage.removeItem(STORAGE_KEY);
+        gameOrder = Utils.shuffleArray(CITIES.map((_, idx) => idx));
+        currentIndex = 0;
+        revealedIndices = pickTwoRandomIndices(CITIES[gameOrder[0]].name.length);
+        saveState();
+        renderCurrentCity();
+      }
+
+      async function fetchFixedWikiImage(wikiTitle) {
+        const endpoints = [
+          `https://tr.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(wikiTitle)}&prop=pageimages&format=json&pithumbsize=900&origin=*`,
+          `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(wikiTitle)}&prop=pageimages&format=json&pithumbsize=900&origin=*`
+        ];
+
+        for (const url of endpoints) {
+          try {
+            const res = await fetch(url);
+            const data = await res.json();
+            const pages = data.query.pages;
+            const pageId = Object.keys(pages)[0];
+            if (pageId !== "-1" && pages[pageId]?.thumbnail?.source) {
+              return pages[pageId].thumbnail.source;
+            }
+          } catch {}
+        }
+        return null;
+      }
+
+      function renderLetterBoxes(cityName) {
+        lettersEl.innerHTML = "";
+        Array.from(cityName).forEach((char, idx) => {
+          const box = document.createElement("div");
+          box.className = "letter-box";
+          if (revealedIndices.includes(idx)) {
+            box.textContent = char;
+            box.classList.add("revealed");
+          }
+          lettersEl.appendChild(box);
+        });
+      }
+
+      function updateProgressUI() {
+        progressTextEl.textContent = `İlerleme: ${currentIndex} / 81 İl`;
+        progressBarEl.value = currentIndex;
+      }
+
+      async function renderCurrentCity() {
+        updateProgressUI();
+
+        if (currentIndex >= 81) {
+          openWinModal("Tebrikler! Türkiye'nin 81 ilinin tamamını doğru tahmin ettin.", startNewCityGame);
+          return;
+        }
+
+        const city = CITIES[gameOrder[currentIndex]];
+        if (revealedIndices.length !== 2) {
+          revealedIndices = pickTwoRandomIndices(city.name.length);
+          saveState();
+        }
+
+        renderLetterBoxes(city.name);
+        feedbackEl.textContent = "";
+        feedbackEl.className = "feedback";
+        inputEl.value = "";
+
+        imageEl.style.opacity = "0";
+        loaderEl.style.display = "block";
+        loaderEl.textContent = "Sabit Wikimedia Commons fotoğrafı yükleniyor...";
+
+        const imgUrl = await fetchFixedWikiImage(city.wiki);
+        if (imgUrl) {
+          imageEl.onload = () => {
+            loaderEl.style.display = "none";
+            imageEl.style.opacity = "1";
+          };
+          imageEl.onerror = () => {
+            loaderEl.textContent = "Görsel yüklenemedi, harf ipuçlarından tahmin ediniz.";
+          };
+          imageEl.src = imgUrl;
+        } else {
+          loaderEl.textContent = "Görsel bulunamadı, harf ipuçlarından tahmin ediniz.";
+        }
+      }
+
+      formEl.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (isTransitioning || currentIndex >= 81) return;
+
+        const userGuess = Utils.normalizeText(inputEl.value);
+        if (!userGuess) return;
+
+        const currentCity = CITIES[gameOrder[currentIndex]];
+        const correctName = Utils.normalizeText(currentCity.name);
+
+        const isMatch =
+          userGuess === correctName ||
+          (currentCity.name === "Afyonkarahisar" && userGuess === "afyon") ||
+          (currentCity.name === "Kahramanmaraş" && userGuess === "maras") ||
+          (currentCity.name === "Şanlıurfa" && userGuess === "urfa") ||
+          (currentCity.name === "Gaziantep" && userGuess === "antep");
+
+        if (isMatch) {
+          isTransitioning = true;
+          feedbackEl.textContent = `Doğru! Cevap: ${currentCity.name}`;
+          feedbackEl.className = "feedback success";
+
+          Array.from(lettersEl.children).forEach((box, idx) => {
+            box.textContent = currentCity.name[idx];
+            box.classList.add("revealed");
+          });
+
+          currentIndex++;
+          if (currentIndex < 81) {
+            revealedIndices = pickTwoRandomIndices(CITIES[gameOrder[currentIndex]].name.length);
+          } else {
+            revealedIndices = [];
+          }
+          saveState();
+          updateProgressUI();
+
+          setTimeout(() => {
+            isTransitioning = false;
+            renderCurrentCity();
+            inputEl.focus();
+          }, 1050);
+        } else {
+          feedbackEl.textContent = "Yanlış tahmin! Bilemeden sonraki ile geçemezsin.";
+          feedbackEl.className = "feedback error";
+          inputEl.select();
+        }
+      });
+
+      resetBtnEl.addEventListener("click", startNewCityGame);
+
+      loadState();
+      renderCurrentCity();
+    })();
+  </script>
+</body>
+</html>
